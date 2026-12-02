@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Playbook maps how your product team really works, so AI agents can follow it.">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<title>Playbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<style>
+/* VOICE occasion (startup landing), calm and exact
+   IDEA a transit map of how work moves through a product team; gaps are marked like service alerts
+   PICTURE the team's route Request → Spec → Design → Frontend → QA → Release, stations with live stats, magenta alerts where handoffs break
+   COLOUR oxford blue band, white panels, magenta for the problem the map finds
+   TYPE Red Hat Display + Red Hat Text
+   LAYOUT laptop: title across top of the blue band, map full width beneath; phone: title, map turns vertical, CTA */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e9edf7);--muted:light-dark(#4a5878,#a3aecb);
+--band:light-dark(#0b1f4b,#0d1a3d);--bandInk:#ffffff;--bandMuted:#b9c4e4;
+--panel:light-dark(#f2f5fb,#0f1c42);--line:light-dark(#d6dced,#24345f);
+--hot:light-dark(#e0115f,#ff4d8d);--hotSoft:light-dark(#fde6ef,#3a1030);--ok:light-dark(#1e8c5a,#5fd6a0);
+--track:#7f93d1;--station:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;margin:0}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,56px);font-weight:800;max-width:17em}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:800;max-width:20em}
+h3{font-size:20px;font-weight:700}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:var(--bandInk);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 20px)}
+nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding-bottom:clamp(28px,4vw,56px)}
+.logo{font:800 22px "Red Hat Display",sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;margin-right:auto;text-decoration:none}
+.logo i{width:22px;height:22px;border-radius:50%;border:5px solid var(--bandInk);display:inline-block;box-shadow:12px 0 0 -5px var(--hot)}
+nav a.l{color:var(--bandMuted);text-decoration:none;font-weight:500}
+nav a.l:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--hot);color:#fff;font:600 16px "Red Hat Text",sans-serif;border:0;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--track);outline-offset:2px}
+.btn.ghost{background:transparent;border:1.5px solid var(--bandMuted);color:#fff}
+.lead{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:end}
+.sub{color:var(--bandMuted);font-size:18px;max-width:34em;margin-top:18px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.fig{position:relative;min-height:400px;margin-top:clamp(28px,4vw,48px);border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font-family:"Red Hat Text",sans-serif}
+.note{color:var(--bandMuted);font-size:13px;margin-top:10px}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:32px}
+.prob h3{margin-bottom:8px}
+.prob p,.muted{color:var(--muted)}
+.big{font:800 44px "Red Hat Display",sans-serif;color:var(--hot);letter-spacing:-.02em;line-height:1;margin-bottom:10px}
+.alt{background:var(--panel)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.step{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:12px;align-content:start}
+.step b{font:800 15px "Red Hat Display",sans-serif;color:var(--hot)}
+.mini{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
+.uses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:32px}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.card .top{padding:20px 20px 0;display:grid;gap:8px}
+.mock{margin:18px 20px 20px;background:var(--panel);border-radius:10px;padding:14px;font-size:14px;display:grid;gap:8px;align-content:start}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.flag{color:var(--hot);font-weight:600}
+.good{color:var(--ok);font-weight:600}
+.key{font-weight:600;white-space:nowrap}
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.why blockquote{margin:0;border-left:4px solid var(--hot);padding:4px 0 4px 18px;font:500 20px/1.4 "Red Hat Display",sans-serif}
+.why cite{display:block;font:400 14px "Red Hat Text",sans-serif;color:var(--muted);margin-top:10px;font-style:normal}
+.founder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:40px;align-items:start}
+.path{display:grid;gap:0;margin-top:8px}
+.path div{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.path span{font:800 18px "Red Hat Display",sans-serif;color:var(--hot)}
+.pilot{background:var(--band);color:var(--bandInk)}
+.pilot .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center}
+form{display:grid;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:22px}
+label{font-size:14px;color:var(--bandMuted);display:grid;gap:6px}
+input,select{font:16px "Red Hat Text",sans-serif;min-height:46px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.95);color:#0b1f4b;width:100%}
+#msg{font-size:14px;color:#fff;min-height:1.4em}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:900px){.lead,.why,.founder,.pilot .grid{grid-template-columns:1fr}.cols3,.steps,.uses{grid-template-columns:1fr}}
+@media(min-width:601px) and (max-width:900px){.uses,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){nav a.l{display:none}.fig{min-height:560px}}
+@media(prefers-reduced-motion:reduce){.tok{display:none}}
+</style>
+
+<header class="hero band">
+  <div class="in">
+    <nav>
+      <a class="logo" href="#top"><i></i>Playbook</a>
+      <a class="l" href="#how">How it works</a>
+      <a class="l" href="#uses">What agents do</a>
+      <a class="l" href="#founder">Founder</a>
+      <a class="btn ghost" href="#pilot">Join the pilot</a>
+    </nav>
+    <div class="lead" id="top">
+      <div>
+        <h1>Your team's way of working, mapped so AI agents can follow it</h1>
+        <p class="sub">Playbook reads your Jira and Confluence history, draws how work really moves between product, design, engineering and QA, and turns that map into rules your agents can use.</p>
+      </div>
+      <div class="ctas"><a class="btn" href="#pilot">Become a pilot team</a><a class="btn ghost" href="#how">See how it works</a></div>
+    </div>
+    <div class="fig" id="map" role="img" aria-label="Example map of a product team's workflow, from request to release, with two broken handoffs flagged"></div>
+    <p class="note">Example map of a fictional 14-person team, built from the last 120 tasks.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="in">
+    <h2>The rules that run your team live in people's heads</h2>
+    <div class="cols3">
+      <div class="prob"><div class="big">1 person</div><h3>knows when a task is ready</h3><p>Ask who decides what "ready for dev" means. Usually it's one PM, and the rule exists nowhere else.</p></div>
+      <div class="prob"><div class="big">5 tools</div><h3>hold the rest, in pieces</h3><p>Jira statuses, Confluence pages, Slack threads, Figma comments, support tickets. Humans remember where to look. Agents don't.</p></div>
+      <div class="prob"><div class="big">0 rules</div><h3>an agent can actually read</h3><p>Point an agent at your tracker and it guesses. It writes tasks nobody can build and moves cards nobody agreed to move.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="how">
+  <div class="in">
+    <h2>From history to a living map, in a day</h2>
+    <div class="steps">
+      <div class="step"><b>Connect</b><h3>Read what already happened</h3><p class="muted">Playbook reads tasks, statuses, transitions and linked pages. Nobody fills in a questionnaire.</p><div class="mini"><span class="tag">Jira</span><span class="tag">Confluence</span><span class="tag">Slack, later</span></div></div>
+      <div class="step"><b>Map</b><h3>See how work really moves</h3><p class="muted">Every handoff becomes a station with its real rule: what has to be attached, who picks it up, where it gets stuck.</p><div class="mini"><span class="tag">handoffs</span><span class="tag">owners</span><span class="tag">bottlenecks</span></div></div>
+      <div class="step"><b>Approve</b><h3>A person signs off every rule</h3><p class="muted">The PM reviews the map, fixes what's wrong and publishes it. Agents only use approved rules, and the map updates as the team changes.</p><div class="mini"><span class="tag">review</span><span class="tag">version history</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="uses">
+  <div class="in">
+    <h2>What your agents can do once the map exists</h2>
+    <div class="uses">
+      <article class="card"><div class="top"><h3>Check a task before sprint</h3><p class="muted">Every task gets checked against your own definition of ready, not a generic template.</p></div>
+        <div class="mock"><div class="row"><span class="key">APP-412 Saved filters</span><span class="flag">Not ready</span></div><div class="row"><span>Acceptance criteria</span><span class="flag">missing</span></div><div class="row"><span>Figma link</span><span class="good">attached</span></div><div class="row"><span>Assignee</span><span class="good">set</span></div><p class="muted">Ask: what happens to filters saved before the redesign?</p></div></article>
+      <article class="card"><div class="top"><h3>Turn a raw request into a task</h3><p class="muted">Sales or support writes it however they like. The agent asks what your devs would ask.</p></div>
+        <div class="mock"><p>"Client wants export to be easier"</p><div class="row"><span>Asks</span><span>which format, which screen?</span></div><div class="row"><span>Outputs</span><span class="good">story + 4 criteria</span></div><div class="row"><span>Duplicate check</span><span class="good">none found</span></div></div></article>
+      <article class="card"><div class="top"><h3>Catch a broken handoff</h3><p class="muted">When work skips a step your team agreed on, the right person hears about it the same day.</p></div>
+        <div class="mock"><div class="row"><span class="key">Design → Frontend</span><span class="flag">3 this week</span></div><p>Tasks moved to dev without final mockups. Usual fix time: 2 days of rework.</p><div class="row"><span>Notify</span><span>design lead</span></div></div></article>
+    </div>
+    <p class="muted" style="margin-top:14px;font-size:14px">Tasks and figures on this page are examples.</p>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="in why">
+    <h2>Why now</h2>
+    <div>
+      <blockquote>"The biggest blocker to AI automation of companies is no longer the models… Now the blocker is the domain knowledge."<cite>Y Combinator, Requests for Startups, Summer 2026 ("Company Brain")</cite></blockquote>
+      <p class="muted" style="margin-top:18px">Product teams are starting to hand work to agents. General company search tools find documents. Playbook starts narrower: the handoffs of one product team, written as rules a person approved.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="founder">
+  <div class="in founder">
+    <div><h2>Built by the person who used to keep these rules in her head</h2><p class="muted" style="margin-top:16px">Marharyta Shcharbina, project manager in fintech, Warsaw. Linguist by training, which turned out to be the job: translating business language into developer language.</p></div>
+    <div class="path">
+      <div><span>2021</span><p>Customer support. Reviewed what clients wrote in app stores and trained new agents.</p></div>
+      <div><span>2023</span><p>Business analyst. Wrote requirements that developers could build without guessing.</p></div>
+      <div><span>2024</span><p>Project manager across mobile, web, an internal admin tool and the website. Owns the company's Jira setup and the handoffs between frontend, backend, design and QA.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="pilot band" id="pilot">
+  <div class="in grid">
+    <div><h2>Looking for five pilot teams</h2><p class="sub">Product teams of 10 to 50 people who run on Jira and want agents to help. You get your team's map; we learn what breaks.</p></div>
+    <form id="f" novalidate>
+      <label for="em">Work email<input id="em" type="email" placeholder="name@company.com" autocomplete="email"></label>
+      <label for="sz">Team size<select id="sz"><option>10–20 people</option><option>20–50 people</option><option>More than 50</option></select></label>
+      <button class="btn" type="submit">Request a pilot</button>
+      <p id="msg" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<footer class="band"><div class="in"><span>Playbook · working name · Warsaw</span><span>© 2026</span></div></footer>
+
+<script>
+{
+const stations=[
+ {n:"Request",s:"from sales, support",v:"38 / month"},
+ {n:"Spec",s:"PM writes criteria",v:"1.5 days"},
+ {n:"Design",s:"Figma mockups",v:"3 days"},
+ {n:"Frontend",s:"build",v:"4 days"},
+ {n:"QA",s:"test against criteria",v:"1 day"},
+ {n:"Release",s:"sprint end",v:"every 2 weeks"}];
+const alerts=[{after:0,t:"7 of 40 requests reach Spec without a goal"},{after:2,t:"Design → Frontend: 3 tasks this week without final mockups"}];
+const box=document.getElementById("map");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function draw(){
+ const W=box.clientWidth,H=box.clientHeight,vert=W<600;
+ const pts=stations.map((_,i)=>vert?{x:46,y:50+i*(H-100)/(stations.length-1)}:{x:70+i*(W-140)/(stations.length-1),y:H*0.5});
+ let d="M"+pts.map(p=>p.x+" "+p.y).join(" L");
+ let svg=`<path d="${d}" stroke="var(--track)" stroke-width="10" stroke-linecap="round" fill="none"/>`;
+ alerts.forEach(a=>{const p=pts[a.after],q=pts[a.after+1];
+  svg+=`<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="var(--hot)" stroke-width="10" stroke-linecap="round"/>`;
+  const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+  if(vert){svg+=`<circle cx="${mx}" cy="${my}" r="11" fill="var(--hot)"/><text x="${mx}" y="${my+5}" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">!</text>`}
+  else{const yy=my-74,wbox=Math.min(250,(q.x-p.x)+60);
+   svg+=`<line x1="${mx}" y1="${my-12}" x2="${mx}" y2="${yy+40}" stroke="var(--hot)" stroke-width="2"/><foreignObject x="${mx-wbox/2}" y="${yy-24}" width="${wbox}" height="64"><div xmlns="http://www.w3.org/1999/xhtml" style="background:var(--hot);color:#fff;border-radius:8px;padding:6px 10px;font:600 13px/1.3 'Red Hat Text',sans-serif">${esc(a.t)}</div></foreignObject><circle cx="${mx}" cy="${my}" r="11" fill="var(--hot)"/><text x="${mx}" y="${my+5}" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">!</text>`}});
+ pts.forEach((p,i)=>{const s=stations[i];
+  svg+=`<circle cx="${p.x}" cy="${p.y}" r="15" fill="var(--station)" stroke="var(--band)" stroke-width="5"/>`;
+  if(vert){svg+=`<text x="${p.x+30}" y="${p.y-4}" fill="#fff" font-size="17" font-weight="700">${esc(s.n)}</text><text x="${p.x+30}" y="${p.y+16}" fill="#b9c4e4" font-size="14">${esc(s.s)} · ${esc(s.v)}</text>`}
+  else{svg+=`<text x="${p.x}" y="${p.y+44}" fill="#fff" font-size="17" font-weight="700" text-anchor="middle">${esc(s.n)}</text><text x="${p.x}" y="${p.y+64}" fill="#b9c4e4" font-size="14" text-anchor="middle">${esc(s.s)}</text><text x="${p.x}" y="${p.y+84}" fill="#fff" font-size="14" text-anchor="middle">${esc(s.v)}</text>`}});
+ if(vert){alerts.forEach(a=>{const p=pts[a.after],q=pts[a.after+1];const my=(p.y+q.y)/2;svg+=`<foreignObject x="76" y="${my-20}" width="${W-92}" height="44"><div xmlns="http://www.w3.org/1999/xhtml" style="color:var(--hot);background:#fff;border-radius:6px;padding:4px 8px;font:600 13px/1.3 'Red Hat Text',sans-serif">${esc(a.t)}</div></foreignObject>`})}
+ const motion=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+ if(motion){svg+=`<circle class="tok" r="7" fill="var(--hot)" stroke="#fff" stroke-width="3"><animateMotion dur="9s" repeatCount="indefinite" path="${d}"/></circle>`}
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
+}
+const ro=new ResizeObserver(draw);ro.observe(box);
+document.getElementById("f").addEventListener("submit",e=>{e.preventDefault();const v=document.getElementById("em").value.trim();const m=document.getElementById("msg");
+ m.textContent=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)?"Thanks. Sign-ups aren't connected yet on this preview, so nothing was sent.":"Enter a work email, like name@company.com.";});
+}
+</script>
+
+</body>
+</html>
