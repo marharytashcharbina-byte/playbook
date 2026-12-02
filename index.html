@@ -41,6 +41,9 @@ nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding-bottom:clamp
 .logo i{width:22px;height:22px;border-radius:50%;border:5px solid var(--bandInk);display:inline-block;box-shadow:12px 0 0 -5px var(--hot)}
 nav a.l{color:var(--bandMuted);text-decoration:none;font-weight:500}
 nav a.l:hover{color:#fff}
+.lang{background:transparent;border:1.5px solid var(--bandMuted);color:#fff;border-radius:999px;min-height:44px;min-width:52px;padding:0 12px;font:600 14px "Red Hat Text",sans-serif;cursor:pointer}
+.lang:hover{border-color:#fff}
+.lang:focus-visible{outline:3px solid var(--track);outline-offset:2px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--hot);color:#fff;font:600 16px "Red Hat Text",sans-serif;border:0;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover{filter:brightness(1.08)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--track);outline-offset:2px}
@@ -98,6 +101,7 @@ footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <a class="l" href="#how">How it works</a>
       <a class="l" href="#uses">What agents do</a>
       <a class="l" href="#founder">Founder</a>
+      <button class="lang" id="lang" type="button" aria-label="Переключить на русский">RU</button>
       <a class="btn ghost" href="#pilot">Join the pilot</a>
     </nav>
     <div class="lead" id="top">
@@ -153,7 +157,7 @@ footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="in why">
     <h2>Why now</h2>
     <div>
-      <blockquote>"The biggest blocker to AI automation of companies is no longer the models… Now the blocker is the domain knowledge."<cite>Y Combinator, Requests for Startups, Summer 2026 ("Company Brain")</cite></blockquote>
+      <blockquote><span>"The biggest blocker to AI automation of companies is no longer the models… Now the blocker is the domain knowledge."</span><cite>Y Combinator, Requests for Startups, Summer 2026 ("Company Brain")</cite></blockquote>
       <p class="muted" style="margin-top:18px">Product teams are starting to hand work to agents. General company search tools find documents. Playbook starts narrower: the handoffs of one product team, written as rules a person approved.</p>
     </div>
   </div>
@@ -174,8 +178,8 @@ footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   <div class="in grid">
     <div><h2>Looking for five pilot teams</h2><p class="sub">Product teams of 10 to 50 people who run on Jira and want agents to help. You get your team's map; we learn what breaks.</p></div>
     <form id="f" novalidate>
-      <label for="em">Work email<input id="em" type="email" placeholder="name@company.com" autocomplete="email"></label>
-      <label for="sz">Team size<select id="sz"><option>10–20 people</option><option>20–50 people</option><option>More than 50</option></select></label>
+      <label for="em"><span>Work email</span><input id="em" type="email" placeholder="name@company.com" autocomplete="email"></label>
+      <label for="sz"><span>Team size</span><select id="sz"><option>10–20 people</option><option>20–50 people</option><option>More than 50</option></select></label>
       <button class="btn" type="submit">Request a pilot</button>
       <p id="msg" aria-live="polite"></p>
     </form>
@@ -186,18 +190,99 @@ footer .in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 
 <script>
 {
-const stations=[
- {n:"Request",s:"from sales, support",v:"38 / month"},
- {n:"Spec",s:"PM writes criteria",v:"1.5 days"},
- {n:"Design",s:"Figma mockups",v:"3 days"},
- {n:"Frontend",s:"build",v:"4 days"},
- {n:"QA",s:"test against criteria",v:"1 day"},
- {n:"Release",s:"sprint end",v:"every 2 weeks"}];
-const alerts=[{after:0,t:"7 of 40 requests reach Spec without a goal"},{after:2,t:"Design → Frontend: 3 tasks this week without final mockups"}];
+const MAP={
+ en:{stations:[
+  {n:"Request",s:"from sales, support",v:"38 / month"},
+  {n:"Spec",s:"PM writes criteria",v:"1.5 days"},
+  {n:"Design",s:"Figma mockups",v:"3 days"},
+  {n:"Frontend",s:"build",v:"4 days"},
+  {n:"QA",s:"test against criteria",v:"1 day"},
+  {n:"Release",s:"sprint end",v:"every 2 weeks"}],
+  alerts:["7 of 40 requests reach Spec without a goal","Design → Frontend: 3 tasks this week without final mockups"]},
+ ru:{stations:[
+  {n:"Запрос",s:"от продаж, поддержки",v:"38 в месяц"},
+  {n:"Спека",s:"PM пишет критерии",v:"1,5 дня"},
+  {n:"Дизайн",s:"макеты в Figma",v:"3 дня"},
+  {n:"Frontend",s:"разработка",v:"4 дня"},
+  {n:"QA",s:"тесты по критериям",v:"1 день"},
+  {n:"Релиз",s:"конец спринта",v:"раз в 2 недели"}],
+  alerts:["7 из 40 запросов доходят до спеки без цели","Дизайн → Frontend: 3 задачи за неделю без финальных макетов"]}};
+const RU={
+ "How it works":"Как это работает","What agents do":"Что делают агенты","Founder":"Основатель","Join the pilot":"В пилот",
+ "Your team's way of working, mapped so AI agents can follow it":"Как на самом деле работает ваша команда — на карте, по которой могут действовать AI-агенты",
+ "Playbook reads your Jira and Confluence history, draws how work really moves between product, design, engineering and QA, and turns that map into rules your agents can use.":"Playbook читает историю Jira и Confluence, рисует, как работа на самом деле переходит между продуктом, дизайном, разработкой и QA, и превращает эту карту в правила для ваших агентов.",
+ "Become a pilot team":"Стать пилотной командой","See how it works":"Как это работает",
+ "Example map of a fictional 14-person team, built from the last 120 tasks.":"Пример карты выдуманной команды из 14 человек, построенной по последним 120 задачам.",
+ "The rules that run your team live in people's heads":"Правила, по которым живёт команда, хранятся у людей в головах",
+ "1 person":"1 человек","knows when a task is ready":"знает, когда задача готова",
+ "Ask who decides what \"ready for dev\" means. Usually it's one PM, and the rule exists nowhere else.":"Спросите, кто решает, что задача «готова к разработке». Обычно это один PM, и больше это правило нигде не записано.",
+ "5 tools":"5 инструментов","hold the rest, in pieces":"хранят остальное по кусочкам",
+ "Jira statuses, Confluence pages, Slack threads, Figma comments, support tickets. Humans remember where to look. Agents don't.":"Статусы в Jira, страницы в Confluence, треды в Slack, комментарии в Figma, тикеты поддержки. Люди помнят, где искать. Агенты не помнят.",
+ "0 rules":"0 правил","an agent can actually read":"которые агент может прочитать",
+ "Point an agent at your tracker and it guesses. It writes tasks nobody can build and moves cards nobody agreed to move.":"Подключите агента к трекеру, и он начнёт угадывать: напишет задачи, которые нельзя взять в работу, и подвинет карточки, о которых никто не договаривался.",
+ "From history to a living map, in a day":"От истории задач к живой карте за один день",
+ "Connect":"Подключение","Read what already happened":"Читаем то, что уже было",
+ "Playbook reads tasks, statuses, transitions and linked pages. Nobody fills in a questionnaire.":"Playbook читает задачи, статусы, переходы и связанные страницы. Никаких анкет.",
+ "Slack, later":"Slack, позже",
+ "Map":"Карта","See how work really moves":"Видно, как на самом деле движется работа",
+ "Every handoff becomes a station with its real rule: what has to be attached, who picks it up, where it gets stuck.":"Каждая передача работы становится станцией со своим реальным правилом: что нужно приложить, кто подхватывает, где застревает.",
+ "handoffs":"передачи","owners":"владельцы","bottlenecks":"узкие места",
+ "Approve":"Утверждение","A person signs off every rule":"Каждое правило утверждает человек",
+ "The PM reviews the map, fixes what's wrong and publishes it. Agents only use approved rules, and the map updates as the team changes.":"PM проверяет карту, исправляет ошибки и публикует её. Агенты используют только утверждённые правила, а карта обновляется вместе с командой.",
+ "review":"проверка","version history":"история версий",
+ "What your agents can do once the map exists":"Что умеют агенты, когда карта готова",
+ "Check a task before sprint":"Проверить задачу перед спринтом",
+ "Every task gets checked against your own definition of ready, not a generic template.":"Каждая задача проверяется по вашему определению готовности, а не по общему шаблону.",
+ "APP-412 Saved filters":"APP-412 Сохранённые фильтры","Not ready":"Не готова","Acceptance criteria":"Критерии приёмки","missing":"нет",
+ "Figma link":"Ссылка на Figma","attached":"есть","Assignee":"Исполнитель","set":"назначен",
+ "Ask: what happens to filters saved before the redesign?":"Вопрос: что будет с фильтрами, сохранёнными до редизайна?",
+ "Turn a raw request into a task":"Превратить сырой запрос в задачу",
+ "Sales or support writes it however they like. The agent asks what your devs would ask.":"Продажи или поддержка пишут как умеют. Агент задаёт вопросы, которые задали бы ваши разработчики.",
+ "\"Client wants export to be easier\"":"«Клиент хочет, чтобы экспорт был удобнее»",
+ "Asks":"Спрашивает","which format, which screen?":"какой формат, какой экран?","Outputs":"На выходе","story + 4 criteria":"история + 4 критерия",
+ "Duplicate check":"Проверка на дубли","none found":"не найдено",
+ "Catch a broken handoff":"Поймать сломанную передачу",
+ "When work skips a step your team agreed on, the right person hears about it the same day.":"Если работа перескочила согласованный этап, нужный человек узнаёт об этом в тот же день.",
+ "Design → Frontend":"Дизайн → Frontend","3 this week":"3 за неделю",
+ "Tasks moved to dev without final mockups. Usual fix time: 2 days of rework.":"Задачи ушли в разработку без финальных макетов. Обычно это 2 дня переделок.",
+ "Notify":"Уведомить","design lead":"лида дизайна",
+ "Tasks and figures on this page are examples.":"Задачи и цифры на этой странице — примеры.",
+ "Why now":"Почему сейчас",
+ "\"The biggest blocker to AI automation of companies is no longer the models… Now the blocker is the domain knowledge.\"":"«Главное препятствие для AI-автоматизации компаний — уже не модели… Теперь препятствие — знания о предметной области».",
+ "Y Combinator, Requests for Startups, Summer 2026 (\"Company Brain\")":"Y Combinator, Requests for Startups, лето 2026 («Company Brain»), перевод",
+ "Product teams are starting to hand work to agents. General company search tools find documents. Playbook starts narrower: the handoffs of one product team, written as rules a person approved.":"Продуктовые команды начинают отдавать работу агентам. Общие поисковики по компании находят документы. Playbook начинает уже: с передачи работы в одной продуктовой команде, записанной как правила, которые утвердил человек.",
+ "Built by the person who used to keep these rules in her head":"Делает человек, который сам держал эти правила в голове",
+ "Marharyta Shcharbina, project manager in fintech, Warsaw. Linguist by training, which turned out to be the job: translating business language into developer language.":"Маргарита Щербина, проджект-менеджер в финтехе, Варшава. Лингвист по образованию, и это оказалось профессией: переводить с языка бизнеса на язык разработчиков.",
+ "Customer support. Reviewed what clients wrote in app stores and trained new agents.":"Поддержка клиентов. Разбирала отзывы в магазинах приложений и обучала новичков.",
+ "Business analyst. Wrote requirements that developers could build without guessing.":"Бизнес-аналитик. Писала требования, по которым разработчики работали без догадок.",
+ "Project manager across mobile, web, an internal admin tool and the website. Owns the company's Jira setup and the handoffs between frontend, backend, design and QA.":"Проджект-менеджер мобильного приложения, веб-платформы, внутренней админки и сайта. Отвечает за Jira всей компании и передачу работы между frontend, backend, дизайном и QA.",
+ "Looking for five pilot teams":"Ищем пять пилотных команд",
+ "Product teams of 10 to 50 people who run on Jira and want agents to help. You get your team's map; we learn what breaks.":"Продуктовые команды на 10–50 человек, которые работают в Jira и хотят помощи агентов. Вы получаете карту своей команды, мы узнаём, что ломается.",
+ "Work email":"Рабочая почта","Team size":"Размер команды",
+ "10–20 people":"10–20 человек","20–50 people":"20–50 человек","More than 50":"Больше 50","Request a pilot":"Оставить заявку",
+ "Playbook · working name · Warsaw":"Playbook · рабочее название · Варшава"};
+const MSG={en:{ok:"Thanks. Sign-ups aren't connected yet on this preview, so nothing was sent.",bad:"Enter a work email, like name@company.com.",aria:"Example map of a product team's workflow, from request to release, with two broken handoffs flagged",btn:"RU",btnAria:"Переключить на русский"},
+ ru:{ok:"Спасибо. Заявки на этой странице пока не подключены, поэтому ничего не отправлено.",bad:"Введите рабочую почту, например name@company.com.",aria:"Пример карты работы продуктовой команды от запроса до релиза, две сломанные передачи отмечены",btn:"EN",btnAria:"Switch to English"}};
+let lang="en";
+try{const saved=localStorage.getItem("pb-lang");lang=saved==="ru"||saved==="en"?saved:((navigator.language||"").toLowerCase().startsWith("ru")?"ru":"en")}catch(e){lang=(navigator.language||"").toLowerCase().startsWith("ru")?"ru":"en"}
+const leaves=[...document.querySelectorAll("body *")].filter(el=>el.children.length===0&&el.textContent.trim()&&!["SCRIPT","STYLE","TITLE"].includes(el.tagName)&&el.id!=="lang"&&el.id!=="msg"&&!el.closest("#map"));
+leaves.forEach(el=>{el.dataset.en=el.textContent.trim()});
 const box=document.getElementById("map");
+const langBtn=document.getElementById("lang");
+function applyLang(){
+ document.documentElement.lang=lang;
+ leaves.forEach(el=>{const en=el.dataset.en;el.textContent=lang==="ru"&&RU[en]?RU[en]:en});
+ langBtn.textContent=MSG[lang].btn;langBtn.setAttribute("aria-label",MSG[lang].btnAria);
+ box.setAttribute("aria-label",MSG[lang].aria);
+ document.getElementById("msg").textContent="";
+ draw();
+}
+langBtn.addEventListener("click",()=>{lang=lang==="ru"?"en":"ru";try{localStorage.setItem("pb-lang",lang)}catch(e){}applyLang()});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function draw(){
  const W=box.clientWidth,H=box.clientHeight,vert=W<600;
+ if(!W||!H)return;
+ const stations=MAP[lang].stations,alerts=MAP[lang].alerts.map((t,i)=>({after:i===0?0:2,t}));
  const pts=stations.map((_,i)=>vert?{x:46,y:50+i*(H-100)/(stations.length-1)}:{x:70+i*(W-140)/(stations.length-1),y:H*0.5});
  let d="M"+pts.map(p=>p.x+" "+p.y).join(" L");
  let svg=`<path d="${d}" stroke="var(--track)" stroke-width="10" stroke-linecap="round" fill="none"/>`;
@@ -217,8 +302,9 @@ function draw(){
  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svg}</svg>`;
 }
 const ro=new ResizeObserver(draw);ro.observe(box);
+applyLang();
 document.getElementById("f").addEventListener("submit",e=>{e.preventDefault();const v=document.getElementById("em").value.trim();const m=document.getElementById("msg");
- m.textContent=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)?"Thanks. Sign-ups aren't connected yet on this preview, so nothing was sent.":"Enter a work email, like name@company.com.";});
+ m.textContent=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)?MSG[lang].ok:MSG[lang].bad;});
 }
 </script>
 
