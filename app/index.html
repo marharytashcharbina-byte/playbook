@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playbook: рабочая часть</title>
+<link rel="icon" href="../favicon.svg">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e9edf7);--muted:light-dark(#4a5878,#a3aecb);
+--panel:light-dark(#f2f5fb,#0f1c42);--line:light-dark(#d6dced,#24345f);
+--hot:light-dark(#e0115f,#ff4d8d);--hotSoft:light-dark(#fde6ef,#3a1030);--btn:light-dark(#0b1f4b,#e9edf7);--btnInk:light-dark(#fff,#070f26)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.75rem;line-height:1.15;margin:0 0 8px}
+h2{font-size:1.1rem;margin:0 0 8px}
+p{margin:0 0 12px}
+.promise{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:16px 0}
+button{min-height:44px;min-width:44px;padding:0 20px;border:0;border-radius:10px;background:var(--btn);color:var(--btnInk);font:inherit;font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.tag{display:inline-block;font-size:.85rem;color:var(--muted);margin:12px 0 0}
+.card{border:1px solid var(--hot);background:var(--hotSoft);border-radius:12px;padding:16px;margin-top:20px}
+.fact{font-size:1.15rem;font-weight:600}
+.keys{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:8px 0;list-style:none}
+.keys li{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.note{color:var(--muted);font-size:.9rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Загрузите историю задач, и Playbook покажет, где ломается передача работы</h1>
+  <div class="promise" id="promise">
+    Файл читается в вашем браузере и никуда не отправляется. После загрузки страницы она не делает сетевых запросов.
+  </div>
+  <button id="try" type="button">Попробовать на примере</button>
+
+  <section id="result" aria-live="polite" hidden>
+    <p class="tag" id="fictional">Данные выдуманные: команда и задачи придуманы для примера.</p>
+    <article class="card" id="card"></article>
+  </section>
+</main>
+<script src="sample-data.js"></script>
+<script src="detect.js"></script>
+<script>
+(function () {
+  var P = window.Playbook;
+  var T = {
+    title: 'Обход спеки',
+    fact: function (n, total) { return n + ' из ' + total + ' задач дошли до Development, не побывав в Spec.'; },
+    keys: 'Ключи задач (до пяти):',
+    more: function (n) { return 'и ещё ' + n; },
+    caveat: 'Баги и срочные исправления могут проходить без спеки, это нормально.',
+    none: 'Закономерность не найдена, подходящих задач меньше ' + P.MIN_TASKS + '.'
+  };
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  document.getElementById('try').addEventListener('click', function () {
+    var rows = P.parseTransitions(window.PLAYBOOK_SAMPLE_CSV);
+    var r = P.findSpecBypass(rows, P.SAMPLE_STATIONS);
+    var card = document.getElementById('card');
+    card.textContent = '';
+    card.appendChild(el('h2', T.title));
+    if (!r.found) {
+      card.appendChild(el('p', T.none));
+    } else {
+      card.appendChild(el('p', T.fact(r.count, r.total), 'fact'));
+      card.appendChild(el('p', T.keys, 'note'));
+      var ul = el('ul', '', 'keys');
+      r.keys.slice(0, 5).forEach(function (k) { ul.appendChild(el('li', k)); });
+      if (r.keys.length > 5) ul.appendChild(el('li', T.more(r.keys.length - 5)));
+      card.appendChild(ul);
+      card.appendChild(el('p', T.caveat, 'note'));
+    }
+    document.getElementById('result').hidden = false;
+    card.scrollIntoView({ block: 'nearest' });
+  });
+})();
+</script>
+</body>
+</html>
