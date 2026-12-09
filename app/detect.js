@@ -1,6 +1,11 @@
 // Чтение истории переходов и поиск сбоев. Без DOM и сети: работает и в браузере, и в Node.
 (function (root) {
-  var MIN_TASKS = 3; // порог: сбой показывается, если подходящих задач не меньше
+  // Все пороги в одном месте: позже их можно вынести в настройки.
+  var CONFIG = {
+    minTasks: 3,    // сбой показывается, если подходящих задач не меньше
+    blockerDays: 3  // «долгий» блокер: больше стольких календарных дней в статусе Blocked
+  };
+  var STATION_ORDER = ['Request', 'Spec', 'Design', 'Development', 'QA', 'Release'];
 
   // Станции для примера заданы заранее. Blocked — не станция, поэтому не показывается.
   var SAMPLE_STATIONS = {
@@ -129,12 +134,59 @@
       if (seen.Development && !seen.Spec) hits.push(key);
     });
     hits.sort();
-    return { total: keys.length, count: hits.length, keys: hits, specMapped: specMapped, found: specMapped && hits.length >= MIN_TASKS };
+    return { total: keys.length, count: hits.length, keys: hits, specMapped: specMapped, found: specMapped && hits.length >= CONFIG.minTasks };
+  }
+
+  function finish(byTask, hits) {
+    hits.sort();
+    return { total: Object.keys(byTask).length, count: hits.length, keys: hits, found: hits.length >= CONFIG.minTasks };
+  }
+
+  function sortedByWhen(list) {
+    // сортировка устойчивая: при равных датах сохраняется порядок строк в файле
+    return list.map(function (r, i) { return { r: r, i: i }; })
+      .sort(function (a, b) { return a.r.when - b.r.when || a.i - b.i; })
+      .map(function (x) { return x.r; });
+  }
+
+  // Возврат: задача перешла на станцию раньше, чем была до этого (например, из QA обратно в Development).
+  // Статусы без станции в сравнении не участвуют.
+  function findReturn(rows, stations) {
+    var byTask = groupByTask(rows), hits = [];
+    Object.keys(byTask).forEach(function (key) {
+      var back = sortedByWhen(byTask[key]).some(function (r) {
+        var a = STATION_ORDER.indexOf(stations[r.from]), b = STATION_ORDER.indexOf(stations[r.to]);
+        return a !== -1 && b !== -1 && b < a;
+      });
+      if (back) hits.push(key);
+    });
+    return finish(byTask, hits);
+  }
+
+  function isBlockedStatus(name) { return /block|блок/i.test(name); }
+
+  // Блокер: задача провела в статусе Blocked больше CONFIG.blockerDays календарных дней.
+  // Считаются только закончившиеся блокировки (есть переход из Blocked).
+  function findBlocker(rows) {
+    var byTask = groupByTask(rows), hits = [], DAY = 864e5;
+    Object.keys(byTask).forEach(function (key) {
+      var since = null, long = false;
+      sortedByWhen(byTask[key]).forEach(function (r) {
+        if (since === null && isBlockedStatus(r.to) && !isBlockedStatus(r.from)) since = r.when;
+        else if (since !== null && isBlockedStatus(r.from) && !isBlockedStatus(r.to)) {
+          if (Math.floor(r.when / DAY) - Math.floor(since / DAY) > CONFIG.blockerDays) long = true;
+          since = null;
+        }
+      });
+      if (long) hits.push(key);
+    });
+    return finish(byTask, hits);
   }
 
   root.Playbook = {
-    MIN_TASKS: MIN_TASKS, SAMPLE_STATIONS: SAMPLE_STATIONS,
+    CONFIG: CONFIG, SAMPLE_STATIONS: SAMPLE_STATIONS,
     parseTransitions: parseTransitions, parseDate: parseDate,
-    guessStations: guessStations, findSpecBypass: findSpecBypass
+    guessStations: guessStations, findSpecBypass: findSpecBypass,
+    findReturn: findReturn, findBlocker: findBlocker
   };
 })(typeof window !== 'undefined' ? window : globalThis);

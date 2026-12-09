@@ -55,7 +55,7 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;paddi
     <p class="tag" id="fictional" hidden>Данные выдуманные: команда и задачи придуманы для примера.</p>
     <p class="read" id="read"></p>
     <details id="skipped" hidden><summary id="skippedSum"></summary><ul id="skippedList" class="skiplist"></ul></details>
-    <article class="card" id="card"></article>
+    <div id="cards"></div>
   </section>
 
   <section id="problem" class="problem" aria-live="polite" hidden>
@@ -71,14 +71,16 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;paddi
 (function () {
   var P = window.Playbook, SAMPLE = window.PLAYBOOK_SAMPLE_CSV;
   var MAX_LISTED = 20;
+  var N = P.CONFIG.minTasks, D = P.CONFIG.blockerDays;
   var T = {
-    title: 'Обход спеки',
-    fact: function (n, total) { return n + ' из ' + total + ' задач дошли до Development, не побывав в Spec.'; },
+    bypass: { title: 'Обход спеки', fact: function (n, t) { return n + ' из ' + t + ' задач дошли до Development, не побывав в Spec.'; },
+      caveat: 'Баги и срочные исправления могут проходить без спеки, это нормально.' },
+    back: { title: 'Возврат на более раннюю станцию', fact: function (n, t) { return n + ' из ' + t + ' задач перешли на станцию раньше, чем были до этого.'; } },
+    blocker: { title: 'Долгое время в Blocked', fact: function (n, t) { return n + ' из ' + t + ' задач провели в статусе Blocked больше ' + D + ' календарных дней.'; } },
     keys: 'Ключи задач (до пяти):',
     more: function (n) { return 'и ещё ' + n; },
-    caveat: 'Баги и срочные исправления могут проходить без спеки, это нормально.',
-    none: 'Закономерность не найдена, подходящих задач меньше ' + P.MIN_TASKS + '.',
-    noSpec: 'В ваших данных не нашлось статуса, похожего на спеку, поэтому сбой «обход спеки» пропущен. Сопоставление статусов со станциями появится отдельным шагом.',
+    none: 'Закономерность не найдена, подходящих задач меньше ' + N + '.',
+    noSpec: 'В ваших данных не нашлось статуса, похожего на спеку, поэтому сбой пропущен. Сопоставление статусов со станциями появится отдельным шагом.',
     read: function (total, ok, skipped) { return 'Прочитано ' + total.toLocaleString('ru-RU') + ' строк, пропущено ' + skipped.toLocaleString('ru-RU') + (skipped ? '.' : '. Все строки поняты.'); },
     skipSum: function (n) { return 'Показать пропущенные строки (' + n + ')'; },
     reasons: { empty: 'нет ключа задачи или статуса «в»', date: 'не удалось понять дату' },
@@ -118,25 +120,31 @@ pre{background:var(--panel);border:1px solid var(--line);border-radius:8px;paddi
     $('skippedSum').textContent = T.skipSum(parsed.skipped.length);
     $('skipped').hidden = !parsed.skipped.length;
 
-    var r = P.findSpecBypass(parsed.rows, stations);
-    var card = $('card');
-    card.textContent = '';
-    card.appendChild(el('h2', T.title));
-    if (!r.specMapped) {
-      card.appendChild(el('p', T.noSpec));
-    } else if (!r.found) {
-      card.appendChild(el('p', T.none));
-    } else {
-      card.appendChild(el('p', T.fact(r.count, r.total), 'fact'));
+    var box = $('cards');
+    box.textContent = '';
+    var spec = P.findSpecBypass(parsed.rows, stations);
+    addCard(box, T.bypass, spec, spec.specMapped ? null : T.noSpec);
+    addCard(box, T.back, P.findReturn(parsed.rows, stations));
+    addCard(box, T.blocker, P.findBlocker(parsed.rows));
+    $('result').hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
+  }
+
+  function addCard(box, t, r, skipMsg) {
+    var card = el('article', '', 'card');
+    card.appendChild(el('h2', t.title));
+    if (skipMsg) card.appendChild(el('p', skipMsg));
+    else if (!r.found) card.appendChild(el('p', T.none));
+    else {
+      card.appendChild(el('p', t.fact(r.count, r.total), 'fact'));
       card.appendChild(el('p', T.keys, 'note'));
       var ul = el('ul', '', 'keys');
       r.keys.slice(0, 5).forEach(function (k) { ul.appendChild(el('li', k)); });
       if (r.keys.length > 5) ul.appendChild(el('li', T.more(r.keys.length - 5)));
       card.appendChild(ul);
-      card.appendChild(el('p', T.caveat, 'note'));
+      if (t.caveat) card.appendChild(el('p', t.caveat, 'note'));
     }
-    $('result').hidden = false;
-    card.scrollIntoView({ block: 'nearest' });
+    box.appendChild(card);
   }
 
   function handleText(text, fictional) {
