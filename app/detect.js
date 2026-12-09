@@ -59,11 +59,51 @@
     return -1;
   }
 
+  // Дата из JSON Jira: 2026-06-04T10:00:00.000+0300 (смещение с двоеточием или без, или Z). Миллисекунды UTC или null.
+  function parseJiraDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/.exec(String(s));
+    if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+    if (m[7] && m[7] !== 'Z') {
+      var sign = m[7][0] === '-' ? -1 : 1, hh = +m[7].slice(1, 3), mm = +m[7].slice(-2);
+      t -= sign * (hh * 60 + mm) * 60000;
+    }
+    return t;
+  }
+
+  // Ответ REST API Jira с expand=changelog: {issues:[{key, changelog:{histories:[{created, items:[{field, fromString, toString}]}]}}]}
+  // или одна задача {key, changelog}. Берутся только переходы статуса (field = status).
+  function parseJiraJson(text) {
+    var res = { rows: [], skipped: [], total: 0, error: null }, data;
+    try { data = JSON.parse(text); } catch (e) { res.error = 'json'; return res; }
+    var issues = Array.isArray(data) ? data : data && Array.isArray(data.issues) ? data.issues : data && data.key ? [data] : null;
+    if (!issues) { res.error = 'json'; return res; }
+    var sawChangelog = false;
+    issues.forEach(function (it) {
+      var h = it && it.changelog && it.changelog.histories;
+      if (!h) return;
+      sawChangelog = true;
+      h.forEach(function (hist) {
+        (hist.items || []).forEach(function (item) {
+          if (item.field !== 'status') return;
+          res.total++;
+          var when = parseJiraDate(hist.created);
+          if (!it.key || !item.toString || when === null) { res.skipped.push({ line: res.total, text: String(it.key || '?') + ' ' + String(hist.created), reason: when === null ? 'date' : 'empty' }); return; }
+          res.rows.push({ task: it.key, from: item.fromString || '', to: item.toString, when: when });
+        });
+      });
+    });
+    if (!sawChangelog) res.error = 'nochangelog';
+    else if (!res.rows.length) res.error = 'nothing';
+    return res;
+  }
+
   // Результат: { rows, skipped:[{line, text, reason}], total, error }
   // total — число строк с данными (без заголовка и пустых). error — простыми словами, если не поняли ничего.
   function parseTransitions(text) {
     var res = { rows: [], skipped: [], total: 0, error: null };
     text = String(text).replace(/^﻿/, '');
+    if (/^\s*[\[{]/.test(text)) return parseJiraJson(text);
     var lines = text.split(/\r\n|\n|\r/);
     var first = 0;
     while (first < lines.length && !lines[first].trim()) first++;
@@ -267,7 +307,7 @@
 
   root.Playbook = {
     CONFIG: CONFIG, SAMPLE_STATIONS: SAMPLE_STATIONS,
-    parseTransitions: parseTransitions, parseDate: parseDate,
+    parseTransitions: parseTransitions, parseJiraJson: parseJiraJson, parseDate: parseDate,
     guessStation: guessStation, guessStations: guessStations, findSpecBypass: findSpecBypass,
     findReturn: findReturn, findBlocker: findBlocker, findCustom: findCustom, CUSTOM_KINDS: CUSTOM_KINDS,
     stationMedians: stationMedians, statusList: statusList, period: period,
