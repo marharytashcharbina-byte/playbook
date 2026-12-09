@@ -6,11 +6,12 @@
     blockerDays: 3  // «долгий» блокер: больше стольких календарных дней в статусе Blocked
   };
   var STATION_ORDER = ['Request', 'Spec', 'Design', 'Development', 'QA', 'Release'];
+  var BLOCKED = 'Blocked'; // особое значение сопоставления: не станция, а признак блокера
 
   // Станции для примера заданы заранее. Blocked — не станция, поэтому не показывается.
   var SAMPLE_STATIONS = {
     'New': 'Request', 'Spec': 'Spec', 'Design': 'Design',
-    'In Development': 'Development', 'QA': 'QA', 'Done': 'Release', 'Blocked': null
+    'In Development': 'Development', 'QA': 'QA', 'Done': 'Release', 'Blocked': 'Blocked'
   };
 
   var HEADER_ALIASES = {
@@ -96,7 +97,7 @@
   // Предположение станции по названию статуса. Окончательное сопоставление делает человек (отдельная задача).
   function guessStation(name) {
     var s = name.toLowerCase();
-    if (/block|блок/.test(s)) return null;
+    if (/block|блок/.test(s)) return BLOCKED;
     if (/spec|спек|analys|аналит|требовани/.test(s)) return 'Spec';
     if (/design|дизайн/.test(s)) return 'Design';
     if (/\bqa\b|test|тест|review|ревью|провер/.test(s)) return 'QA';
@@ -121,26 +122,8 @@
     return byTask;
   }
 
-  // Обход спеки: задача дошла до Development, не побывав в Spec.
-  // specMapped=false — в данных нет ни одного статуса, сопоставленного со Spec: сбой не считается.
-  function findSpecBypass(rows, stations) {
-    var byTask = groupByTask(rows), keys = Object.keys(byTask), hits = [], specMapped = false;
-    keys.forEach(function (key) {
-      var seen = {};
-      byTask[key].forEach(function (r) {
-        seen[stations[r.from]] = true; seen[stations[r.to]] = true;
-      });
-      if (seen.Spec) specMapped = true;
-      if (seen.Development && !seen.Spec) hits.push(key);
-    });
-    hits.sort();
-    return { total: keys.length, count: hits.length, keys: hits, specMapped: specMapped, found: specMapped && hits.length >= CONFIG.minTasks };
-  }
-
-  function finish(byTask, hits) {
-    hits.sort();
-    return { total: Object.keys(byTask).length, count: hits.length, keys: hits, found: hits.length >= CONFIG.minTasks };
-  }
+  var DAY = 864e5;
+  function dayNo(t) { return Math.floor(t / DAY); }
 
   function sortedByWhen(list) {
     // сортировка устойчивая: при равных датах сохраняется порядок строк в файле
@@ -149,44 +132,145 @@
       .map(function (x) { return x.r; });
   }
 
+  function histories(rows) {
+    var byTask = groupByTask(rows);
+    Object.keys(byTask).forEach(function (k) { byTask[k] = sortedByWhen(byTask[k]); });
+    return byTask;
+  }
+
+  function result(byTask, hits, extra) {
+    hits.sort();
+    var r = { total: Object.keys(byTask).length, count: hits.length, keys: hits, found: hits.length >= CONFIG.minTasks };
+    for (var k in extra) r[k] = extra[k];
+    return r;
+  }
+
+  function hasStation(stations, name) {
+    for (var k in stations) if (stations[k] === name) return true;
+    return false;
+  }
+
+  function mode(counts) {
+    var best = null;
+    for (var k in counts) if (best === null || counts[k] > counts[best]) best = k;
+    return best;
+  }
+
+  // Обход спеки: задача дошла до Development, не побывав в Spec.
+  // specMapped=false — ни один статус не сопоставлен со станцией Spec: сбой не считается.
+  function findSpecBypass(rows, stations) {
+    var byTask = histories(rows), hits = [];
+    var specMapped = hasStation(stations, 'Spec');
+    if (specMapped) Object.keys(byTask).forEach(function (key) {
+      var seen = {};
+      byTask[key].forEach(function (r) { seen[stations[r.from]] = true; seen[stations[r.to]] = true; });
+      if (seen.Development && !seen.Spec) hits.push(key);
+    });
+    return result(byTask, hits, { specMapped: specMapped });
+  }
+
   // Возврат: задача перешла на станцию раньше, чем была до этого (например, из QA обратно в Development).
-  // Статусы без станции в сравнении не участвуют.
+  // Статусы без станции (и Blocked) в сравнении не участвуют. pair — самая частая пара «откуда, куда».
   function findReturn(rows, stations) {
-    var byTask = groupByTask(rows), hits = [];
+    var byTask = histories(rows), hits = [], pairs = {};
     Object.keys(byTask).forEach(function (key) {
-      var back = sortedByWhen(byTask[key]).some(function (r) {
+      var back = false;
+      byTask[key].forEach(function (r) {
         var a = STATION_ORDER.indexOf(stations[r.from]), b = STATION_ORDER.indexOf(stations[r.to]);
-        return a !== -1 && b !== -1 && b < a;
+        if (a !== -1 && b !== -1 && b < a) { back = true; var p = stations[r.from] + '>' + stations[r.to]; pairs[p] = (pairs[p] || 0) + 1; }
       });
       if (back) hits.push(key);
     });
-    return finish(byTask, hits);
+    var pair = mode(pairs);
+    return result(byTask, hits, { pair: pair ? pair.split('>') : null });
   }
 
-  function isBlockedStatus(name) { return /block|блок/i.test(name); }
-
-  // Блокер: задача провела в статусе Blocked больше CONFIG.blockerDays календарных дней.
-  // Считаются только закончившиеся блокировки (есть переход из Blocked).
-  function findBlocker(rows) {
-    var byTask = groupByTask(rows), hits = [], DAY = 864e5;
-    Object.keys(byTask).forEach(function (key) {
-      var since = null, long = false;
-      sortedByWhen(byTask[key]).forEach(function (r) {
-        if (since === null && isBlockedStatus(r.to) && !isBlockedStatus(r.from)) since = r.when;
-        else if (since !== null && isBlockedStatus(r.from) && !isBlockedStatus(r.to)) {
-          if (Math.floor(r.when / DAY) - Math.floor(since / DAY) > CONFIG.blockerDays) long = true;
-          since = null;
-        }
-      });
-      if (long) hits.push(key);
+  // Сколько календарных дней задача провела в статусе (по закончившимся пребываниям). Возвращает самое долгое или 0.
+  function longestStay(history, isStatus) {
+    var since = null, best = 0;
+    history.forEach(function (r) {
+      if (since === null && isStatus(r.to) && !isStatus(r.from)) since = r.when;
+      else if (since !== null && isStatus(r.from) && !isStatus(r.to)) {
+        best = Math.max(best, dayNo(r.when) - dayNo(since));
+        since = null;
+      }
     });
-    return finish(byTask, hits);
+    return best;
+  }
+
+  // Блокер: задача провела в статусе, сопоставленном с Blocked, больше CONFIG.blockerDays календарных дней.
+  // Незакрытая блокировка не считается. at — станция, на которой чаще всего случались блокировки.
+  function findBlocker(rows, stations) {
+    var byTask = histories(rows), hits = [], at = {};
+    var isB = function (name) { return stations[name] === BLOCKED; };
+    Object.keys(byTask).forEach(function (key) {
+      var h = byTask[key];
+      if (longestStay(h, isB) > CONFIG.blockerDays) {
+        hits.push(key);
+        for (var i = 0; i < h.length; i++) if (isB(h[i].to) && !isB(h[i].from) && STATION_ORDER.indexOf(stations[h[i].from]) !== -1) { at[stations[h[i].from]] = (at[stations[h[i].from]] || 0) + 1; break; }
+      }
+    });
+    return result(byTask, hits, { at: mode(at) });
+  }
+
+  // Свои сбои: условие собирается из четырёх кубиков, статусы указываются по названию из файла.
+  // kind: skip (пропустила X) | back (вернулась из X в Y) | stay (дольше n дней в X) | times (X не меньше n раз)
+  var CUSTOM_KINDS = ['skip', 'back', 'stay', 'times'];
+  function findCustom(rows, c) {
+    var byTask = histories(rows), hits = [];
+    Object.keys(byTask).forEach(function (key) {
+      var h = byTask[key], ok = false;
+      if (c.kind === 'skip') ok = !h.some(function (r) { return r.from === c.x || r.to === c.x; });
+      else if (c.kind === 'back') ok = h.some(function (r) { return r.from === c.x && r.to === c.y; });
+      else if (c.kind === 'stay') ok = longestStay(h, function (n) { return n === c.x; }) > c.n;
+      else if (c.kind === 'times') ok = h.filter(function (r) { return r.to === c.x; }).length >= c.n;
+      if (ok) hits.push(key);
+    });
+    return result(byTask, hits, {});
+  }
+
+  // Время на станциях: сколько календарных дней задача провела на станции (между входом и следующим переходом).
+  // Берётся сумма по задаче, потом медиана по задачам. Статус без следующего перехода (задача там и осталась) не считается.
+  function stationMedians(rows, stations) {
+    var byTask = histories(rows), per = {};
+    STATION_ORDER.forEach(function (s) { per[s] = []; });
+    Object.keys(byTask).forEach(function (key) {
+      var h = byTask[key], sum = {};
+      for (var i = 0; i + 1 < h.length; i++) {
+        var st = stations[h[i].to];
+        if (STATION_ORDER.indexOf(st) !== -1) sum[st] = (sum[st] || 0) + (h[i + 1].when - h[i].when) / DAY;
+      }
+      for (var s in sum) per[s].push(sum[s]);
+    });
+    var out = {};
+    STATION_ORDER.forEach(function (s) {
+      var v = per[s].sort(function (a, b) { return a - b; }), n = v.length;
+      out[s] = n ? { days: n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2, tasks: n } : null;
+    });
+    return out;
+  }
+
+  // Статусы из файла по порядку частоты: [{name, count}]
+  function statusList(rows) {
+    var c = {};
+    rows.forEach(function (r) { if (r.from) c[r.from] = (c[r.from] || 0) + 1; c[r.to] = (c[r.to] || 0) + 1; });
+    return Object.keys(c).map(function (k) { return { name: k, count: c[k] }; })
+      .sort(function (a, b) { return b.count - a.count || (a.name < b.name ? -1 : 1); });
+  }
+
+  function period(rows) {
+    var lo = Infinity, hi = -Infinity;
+    rows.forEach(function (r) { if (r.when < lo) lo = r.when; if (r.when > hi) hi = r.when; });
+    var iso = function (t) { return new Date(t).toISOString().slice(0, 10); };
+    return rows.length ? { from: iso(lo), to: iso(hi) } : null;
   }
 
   root.Playbook = {
     CONFIG: CONFIG, SAMPLE_STATIONS: SAMPLE_STATIONS,
     parseTransitions: parseTransitions, parseDate: parseDate,
-    guessStations: guessStations, findSpecBypass: findSpecBypass,
-    findReturn: findReturn, findBlocker: findBlocker
+    guessStation: guessStation, guessStations: guessStations, findSpecBypass: findSpecBypass,
+    findReturn: findReturn, findBlocker: findBlocker, findCustom: findCustom, CUSTOM_KINDS: CUSTOM_KINDS,
+    stationMedians: stationMedians, statusList: statusList, period: period,
+    STATION_ORDER: STATION_ORDER, BLOCKED: BLOCKED
   };
 })(typeof window !== 'undefined' ? window : globalThis);
